@@ -1,0 +1,192 @@
+#!/usr/bin/expect -f
+#### Shebang modo produção --file
+#### !/usr/bin/expect -f 
+#### Shebang modo DEBUG --debug
+#### !/usr/bin/expect -d
+
+### DEBUG ONLY
+# Ativa o modo de depuração do expect.
+# Ele mostrará em detalhes o que está sendo recebido e como os padrões estão sendo comparados.
+# exp_internal 1
+
+## -1 significa esperar indefinidamente
+set timeout -1
+spawn /tmp/$env(ALFRESCO_INSTALLER_FILE)
+#  # Some or all of the libraries needed to support LibreOffice were not found on your system: fontconfig libSM libICE libXrender libXext libcups libGL
+# U libcairo2 libgl1-mesa-glx
+# You are strongly advised to stop this installation and install the libraries.
+# For more information, see the LibreOffice documentation at http://docs.alfresco.com/search/site/all?keys=libfontconfig
+
+### Lógica condicional para o início da instalação ###
+# O instalador pode ou não perguntar se deseja continuar.
+# Este bloco 'expect' lida com ambas as possibilidades.
+expect {
+    # CASO 1: A pergunta sobre continuar a instalação aparece.
+    "*o you want to continue with the installation?*" {
+        send "y\r"
+        # exp_continue faz com que o expect continue esperando dentro deste mesmo bloco,
+        # procurando pelo próximo padrão (a seleção de idioma).
+        exp_continue
+    }
+    # CASO 2: A pergunta é pulada e vamos direto para a seleção de idioma.
+    #Language Selection
+    #
+    #Please select the installation language
+    #[1] English - English
+    #[2] French - Français
+    #[3] Spanish - Español
+    #[4] Italian - Italiano
+    #[5] German - Deutsch
+    #[6] Japanese - 日本語
+    #[7] Dutch - Nederlands
+    #[8] Russian - Русский
+    #[9] Simplified Chinese - 简体中文
+    #[10] Norwegian - Norsk bokmål
+    #[11] Brazilian Portuguese - Português Brasileiro
+    #Please choose an option [1] :
+    "*lease choose an option*" {
+        send "11\r"
+    }
+}
+
+#Tipo de instalação
+#
+#[1] Fácil - instalar com a configuração padrão.
+#[2] Avançado - configurar portas de servidor e propriedades de serviço.: Escolha componentes opcionais a serem instalados.
+#Por favor, escolha uma opção [1] :
+expect "*escolha uma opção*" { send "2\r" }
+
+#Selecione os componentes que deseja instalar; e desmarque os que não deseja.
+#Clique em Avançar quando estiver pronto para continuar.
+#
+#Java [Y/n] :
+expect "*Java *" { send "\r" }
+
+# PostgreSQL [Y/n] :
+expect "*PostgreSQL*" { send "n\r" }
+
+#LibreOffice [Y/n] :
+expect "*LibreOffice*" { send "\r" }
+
+# Alfresco Community : Y (Cannot be edited)
+#
+# Solr1 [y/N] :
+expect "*Solr1*" { send "\r" }
+
+# Solr4 [Y/n] :
+expect "Solr4*" { send "\r" }
+
+# Alfresco Office Services [Y/n] :
+expect "*Alfresco Office Services*" { send "\r" }
+
+# Web Quick Start [y/N] :
+expect "*Web Quick Start*" { send "\r" }
+
+# Integração com o Google Docs [Y/n] :
+expect "Integração com o Google Docs*" { send "\r" }
+
+# A seleção acima está correta? [Y/n]:
+expect "*A seleção acima está correta*" { send "\r" }
+
+# Pasta de instalação
+#
+# Escolha uma pasta para instalar o Alfresco Community.
+#
+# Selecionar uma pasta: [/opt/alfresco-community]:
+expect "*Selecionar uma pasta*" { send "\r" }
+
+#Configuração do banco de dados
+#
+#URL de JDBC: [jdbc:postgresql://localhost/alfresco]:
+# expect "*URL de JDBC:*" { send "jdbc:postgresql://10.88.0.98/alfresco\r" }
+expect "*URL de JDBC:*" { send "jdbc:postgresql://$env(ALFRESCO_DB_HOST):$env(ALFRESCO_DB_PORT)/$env(ALFRESCO_DB_NAME)\r" }
+
+# Driver JDBC: [org.postgresql.Driver]:
+expect "*Driver JDBC*" { send "\r" }
+
+####### VALORES DO TRECHO ABAIXO, SERÃO SOBREESCRITOS, PELA BD EXTERNA... NA VERDADE ESTA NEM SERÁ USADA,
+##### A NÃO SER QUE ACESSADA INTERNAMENTE DENTRO DO CONTAINER.
+#Database name: [alfresco]:
+expect "*Database name*" { send "$env(ALFRESCO_DB_NAME)\r" }
+
+#Nome de usuário: []:
+expect "*Nome de usuário*" { send "$env(ALFRESCO_DB_USER)\r" }
+
+#Senha: :
+expect "*Senha*" { send "$env(ALFRESCO_DB_PASS)\r" }
+
+#Verificar: :
+expect "*Verificar*" { send "$env(ALFRESCO_DB_PASS)\r" }
+
+
+
+# Configuração da porta do Tomcat
+#
+# Insira os parâmetros de configuração do Tomcat.
+#
+# Domínio de servidor da Web: [127.0.0.1]:
+expect "*Domínio de servidor da Web*" { send "$env(ALFRESCO_WEB_HOST)\r" }
+
+# Porta do servidor do Tomcat: [8080]:
+expect "*Porta do servidor do Tomcat*" { send "\r" }
+
+# Porta de desativação do Tomcat: [8005]:
+expect "*Porta de desativação do Tomcat*" { send "\r" }
+
+# Porta SSL do Tomcat: [8443]:
+expect "*Porta SSL do Tomcat*" { send "\r" }
+
+# Porta AJP do Tomcat: [8009]:
+expect "*Porta AJP do Tomcat*" { send "\r" }
+
+# Porta do servidor LibreOffice
+#
+# Insira a porta que o Servidor do LibreOffice irá monitorar.
+#
+# Porta do servidor LibreOffice: [8100]:
+expect "*Porta do servidor LibreOffice*" { send "\r" }
+
+# Porta SMTP
+#
+#Escolha um número de porta para o servidor FTP integrado.
+#
+#Porta: [21]:
+expect "*Porta:*" { send "\r" }
+
+
+
+# Senha de admin.
+#
+# Forneça uma senha a ser usada para a conta de administrador do Alfresco Content
+# Services.
+#
+# Senha de admin: :
+expect "*Senha de admin*" { send "$env(ALFRESCO_ADMIN_PASS)\r" } 
+### Valor será sobreescrito, ao mapear volume docker para os dados já existentes + BD existente
+
+# Repita a senha: :
+expect "*Repita a senha*" { send "$env(ALFRESCO_ADMIN_PASS)\r" }
+### Valor será sobreescrito, ao mapear volume docker para os dados já existentes + BD existente
+
+# Instalar como um serviço
+#
+# Se você registrar Alfresco Community como um serviço, o Alfresco Community será
+# iniciado automaticamente na inicialização da máquina.
+# 
+# Instalar o Alfresco Community como um serviço? [Y/n]:
+expect "*Instalar o Alfresco Community como um serviço*" { send "\r" }
+
+# Tudo pronto para iniciar a instalação do Alfresco Community em seu computador.
+# 
+# Deseja continuar? [Y/n]:
+expect "*Deseja continuar*" { send "\r" }
+
+# A configuração do Alfresco Community foi finalizada em seu computador.
+# 
+# Ver arquivo Leia-me [Y/n]:
+expect "*Ver arquivo Leia-me*" { send "n\r" }
+
+# Abrir o Alfresco Community [Y/n]:
+expect "*Abrir o Alfresco Community*" { send "n\r" }
+
+expect eof

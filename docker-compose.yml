@@ -1,0 +1,115 @@
+services:
+  postgres:
+    image: postgres:9.6
+    container_name: alfresco2017_postgres
+    command: postgres -c 'max_connections=100'
+    restart: always
+    networks:
+      - alfresco_net
+    environment:
+      - POSTGRES_PASSWORD_FILE=/run/secrets/db_password
+      - POSTGRES_USER=postgres
+      - POSTGRES_DB=alfresco
+    secrets:
+      - db_password
+    volumes:
+      - alfresco2017_db_data:/var/lib/postgresql/data # Apontar para o volume nomeado em vez de um diretório local.
+      # Onde o dump será lido na inicialização, exclusivamente na primeira vez
+      # apenas e se a base de dados estiver vazia (ATENÇÃO, é seguro não sobreescrever quando já existe)
+      - ./db_dump:/docker-entrypoint-initdb.d
+    ports:
+      - '5432:5432'
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U postgres']
+      interval: 60s
+      timeout: 5s
+      retries: 5
+
+  alfresco:
+    # Build a partir do Dockerfile em vez de usar uma imagem pronta
+    build:
+      context: ./
+      dockerfile: Dockerfile
+      args:
+        - ALFRESCO_INSTALLER_URL=./installers/5.2-201707/
+        - ALFRESCO_INSTALLER_FILE=alfresco-community-installer-201707-linux-x64.bin
+        - ALFRESCO_WEB_HOST=alfresco.cpn.com.br
+        - ALFRESCO_DB_HOST=postgres
+        - ALFRESCO_DB_PORT=5432 # Adicionado para o build
+        - ALFRESCO_DB_NAME=alfresco
+        - ALFRESCO_DB_USER=postgres
+      # Estes secrets são para fase de BUILD (Buildkit secrets)
+      secrets:
+        - db_password # Sintaxe correta: lista simples de nomes de segredos
+        - alfresco_admin_password
+    # Define um nome explícito e uma tag para a imagem que será construída.
+    image: cpn/alfresco-community:2017.07-ubuntu20.04
+    container_name: alfresco2017_community
+    # Este 'secrets' é para o RUNTIME, para o seu entrypoint.sh
+    secrets:
+      - db_password # Torna o segredo da password acessível a este serviço
+    restart: always
+    # Controla a ordem de arranque. O Alfresco só inicia depois da base de dados.
+    depends_on:
+      - postgres
+    environment:
+      - ALFRESCO_WEB_PORT=443
+      - ALFRESCO_WEB_PROTOCOL=https
+      - ALFRESCO_WEB_SECURE=true
+      - ALFRESCO_WEB_REFERER=(https|http)://alfresco\.cpn\.com\.br/.*
+      - ALFRESCO_WEB_ORIGIN=(https|http)://alfresco\.cpn\.com\.br
+    ports:
+      # Exponha as portas do Tomcat para o exterior
+      - '8080:8080'
+      - '8443:8443'
+      # Exponha as portas CIFS/SMB via LAN
+      - '137:137/udp'
+      - '138:138/udp'
+      - '139:139'
+      - '445:445'
+      # Ou se preferir rode a rede em modo "host":
+    #network_mode: host
+    networks:
+      - alfresco_net
+    volumes:
+      - ${ALFRESCO_DATA_PATH:-/srv/data/alfresco-community/alf_data}:/opt/alfresco-community/alf_data
+    healthcheck:
+      test: ['CMD-SHELL', 'curl -f http://localhost:8080/alfresco/ || exit 1']
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 3m
+
+  alfresco-test: # Serviço de teste que herda de 'alfresco'
+    extends: alfresco
+    profiles:
+      - test
+    container_name: alfresco2017_community_test
+    ports:
+      # Exponha as portas do Tomcat para o exterior
+      - '9080:8080'
+      - '9443:8443'
+      # Exponha as portas CIFS/SMB via LAN
+      - '9137:137/udp'
+      - '9138:138/udp'
+      - '9139:139'
+      - '9445:445'
+      # Ou se preferir rode a rede em modo "host":
+    restart: 'no' # Boa prática: não reiniciar automaticamente um contêiner de teste.
+    healthcheck: {} # Desabilita o healthcheck para o serviço de teste, se não for necessário.
+
+networks:
+  alfresco_net:
+    # Define um nome explícito para a rede, evitando o prefixo do nome do projeto.
+    name: alfresco_net
+    external: true # Informa ao Docker que esta rede já existe
+
+volumes:
+  alfresco2017_db_data:
+    external: true # Isso diz ao Docker Compose: "Não crie este volume, apenas use o que já existe com este nome".
+
+secrets:
+  db_password:
+    file: ./secrets/postgres_password.txt
+  alfresco_admin_password:
+    file: ./secrets/alfresco_admin_password.txt

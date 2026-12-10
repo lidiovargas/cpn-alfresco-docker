@@ -1,0 +1,124 @@
+###############################
+## Common Alfresco Properties #
+###############################
+
+dir.root=/opt/alfresco-community/alf_data
+
+### URL Generation Parameters (The ${localname} token is replaced by the local server name)
+
+alfresco.context=alfresco
+alfresco.host=$ALFRESCO_WEB_HOST
+alfresco.port=$ALFRESCO_WEB_PORT
+alfresco.protocol=$ALFRESCO_WEB_PROTOCOL
+
+share.context=share
+share.host=$ALFRESCO_WEB_HOST
+share.port=$ALFRESCO_WEB_PORT
+share.protocol=$ALFRESCO_WEB_PROTOCOL
+
+### database connection properties ###
+db.driver=org.postgresql.Driver
+db.username=$ALFRESCO_DB_USER
+db.password=$ALFRESCO_DB_PASS
+db.name=$ALFRESCO_DB_NAME
+db.url=jdbc:postgresql://$ALFRESCO_DB_HOST:$ALFRESCO_DB_PORT/$ALFRESCO_DB_NAME
+# Note: your database must also be able to accept at least this many connections.  Please see your database documentation for instructions on how to configure this.
+db.pool.max=275
+db.pool.validate.query=SELECT 1
+
+# The server mode. Set value here
+# UNKNOWN | TEST | BACKUP | PRODUCTION
+system.serverMode=PRODUCTION
+
+### FTP Server Configuration ###
+ftp.port=21
+
+### RMI registry port for JMX ###
+alfresco.rmi.services.port=50500
+
+### External executable locations ###
+ooo.exe=/opt/alfresco-community/libreoffice/program/soffice.bin
+ooo.enabled=true
+ooo.port=8100
+img.root=/opt/alfresco-community/common
+img.dyn=${img.root}/lib
+img.exe=${img.root}/bin/convert
+alfresco-pdf-renderer.root=/opt/alfresco-community/common/alfresco-pdf-renderer
+alfresco-pdf-renderer.exe=${alfresco-pdf-renderer.root}/alfresco-pdf-renderer
+
+jodconverter.enabled=false
+jodconverter.officeHome=/opt/alfresco-community/libreoffice
+jodconverter.portNumbers=8100
+
+### Initial admin password ###
+# Hash MD4 padrão público ("admin") usado apenas na 1a criação de banco vazio;
+# em bancos existentes, o Alfresco ignora esta linha e usa a senha salva no PostgreSQL.
+alfresco_user_store.adminpassword=209c6174da490caeb422f3fa5a7ae634
+
+### E-mail site invitation setting ###
+notification.email.siteinvite=false
+
+### License location ###
+dir.license.external=/opt/alfresco-community
+
+### Solr indexing ###
+index.subsystem.name=solr4
+dir.keystore=${dir.root}/keystore
+solr.host=localhost
+solr.secureComms=none
+solr.port=8080
+solr.port.ssl=8443
+
+### Allow extended ResultSet processing
+security.anyDenyDenies=false 
+
+#Smart Folders Config Properties
+smart.folders.enabled=true
+smart.folders.model=alfresco/model/smartfolder-model.xml
+smart.folders.model.labels=alfresco/messages/smartfolder-model
+
+### Remote JMX (Default: disabled) ###
+alfresco.jmx.connector.enabled=false
+
+
+## CFIS / SMB ##
+# ---------------
+cifs.enabled=true
+#cifs.serverName=server2
+cifs.hostannounce=true
+alfresco.authentication.authenticateCIFS=true
+cifs.domain=cpn.local
+#cifs.broadcast=255.255.255.255
+#cifs.bindto=0.0.0.0
+## Hide __CheckInOut.exe, __ShowDetails.exe, __Share.url
+#cifs.pseudoFiles.enabled=false
+#cifs.pseudoFiles.explorerURL.enabled=false
+#cifs.pseudoFiles.shareURL.enabled=false
+
+### CUSTOM PROPERTIES ###
+#aos.baseUrlOverwrite=https://alfresco.cpn.com.br/alfresco/aos
+
+# Disable activity email notifications globally
+activities.feed.notifier.enabled=false
+
+# Default hidden rule for leading-dot named files should be disabled
+cmis.disable.hidden.leading.period.files=true
+
+### Authentication ###
+#  -----------------------------
+
+## Set up authentication and sync
+# https://docs.alfresco.com/content-services/community/admin/auth-sync/
+
+## Alfresco Authentication Subsystems
+# https://hub.alfresco.com/t5/alfresco-content-services-hub/alfresco-authentication-subsystems/ba-p/289533
+
+authentication.chain=alfrescoNtlm1:alfrescoNtlm
+
+## AlfrescoNtlm subsystem instance does not have SSO enabled by default.
+## To switch from password-based login to NTLM-based SSO, set the following property (in alfresco-global.properties or using JMX).
+#ntlm.authentication.sso.enabled=false
+## quando 'true' ms-office via webdav parou de pedir tela de login, funcionaram ms-project e malas diretas, mas Android File Explorer não conectou,
+## e SHare mostrou mensagem: Alfresco is running without Share Services. See your System Administrator for more details.
+
+#ntlm.authentication.sso.fallback.enabled=true
