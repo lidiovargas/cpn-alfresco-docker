@@ -14,7 +14,8 @@ RUN apt-get update && \
     ln -sf /usr/share/zoneinfo/America/Sao_Paulo /etc/localtime && \
     apt-get install -y --no-install-recommends \
     gettext-base \
-    language-pack-pt vim iputils-ping net-tools nmap curl htop expect && \
+    language-pack-pt vim iputils-ping net-tools nmap curl htop expect \
+    unzip wget ca-certificates openssl && \
     # Limpa o cache do apt para reduzir o tamanho da imagem
     rm -rf /var/lib/apt/lists/*
 
@@ -62,11 +63,27 @@ RUN --mount=type=secret,id=db_password,dst=/run/secrets/installer_db_password \
 # Copy alfresco settings
 COPY ./settings/alfresco-global.properties.template /opt/alfresco-community/tomcat/shared/classes/
 COPY ./settings/server.template.xml /opt/alfresco-community/tomcat/conf/server.template.xml
+COPY ./settings/logging/tomcat-logging.properties /opt/alfresco-community/tomcat/conf/logging.properties
 COPY ./settings/solr4/archive/solrcore.properties /opt/alfresco-community/solr4/archive-SpacesStore/conf/solrcore.properties 
 COPY ./settings/solr4/workspace/solrcore.properties /opt/alfresco-community/solr4/workspace-SpacesStore/conf/solrcore.properties
 COPY ./settings/ctl.sh /opt/alfresco-community/tomcat/scripts/ctl.sh
 COPY ./settings/setenv.sh /opt/alfresco-community/tomcat/bin/setenv.sh
 COPY ./settings/share-config-custom.template.xml /opt/alfresco-community/tomcat/shared/classes/alfresco/web-extension/share-config-custom.template.xml
+
+# Instala módulos AMP customizados (OOTBee Support Tools + JavaScript Console), pré-descompacta WARs
+# e configura log4j (alfresco + share) para Console-only (stdout/stderr do Docker)
+COPY ./amps/*.amp /opt/alfresco-community/amps/
+COPY ./amps_share/*.amp /opt/alfresco-community/amps_share/
+RUN /opt/alfresco-community/java/bin/java -jar /opt/alfresco-community/bin/alfresco-mmt.jar install /opt/alfresco-community/amps /opt/alfresco-community/tomcat/webapps/alfresco.war -directory -nobackup -force && \
+    /opt/alfresco-community/java/bin/java -jar /opt/alfresco-community/bin/alfresco-mmt.jar install /opt/alfresco-community/amps_share /opt/alfresco-community/tomcat/webapps/share.war -directory -nobackup -force && \
+    rm -rf /opt/alfresco-community/tomcat/webapps/alfresco /opt/alfresco-community/tomcat/webapps/share && \
+    mkdir -p /opt/alfresco-community/tomcat/webapps/alfresco /opt/alfresco-community/tomcat/webapps/share && \
+    unzip -qo /opt/alfresco-community/tomcat/webapps/alfresco.war -d /opt/alfresco-community/tomcat/webapps/alfresco && \
+    unzip -qo /opt/alfresco-community/tomcat/webapps/share.war -d /opt/alfresco-community/tomcat/webapps/share && \
+    sed -i 's/^log4j\.rootLogger=error, Console, File/log4j.rootLogger=error, Console/' \
+      /opt/alfresco-community/tomcat/webapps/alfresco/WEB-INF/classes/log4j.properties \
+      /opt/alfresco-community/tomcat/webapps/share/WEB-INF/classes/log4j.properties && \
+    chmod +x /opt/alfresco-community/tomcat/scripts/ctl.sh
 
 # Copia o novo script de entrypoint para a imagem
 COPY entrypoint.sh /usr/local/bin/
@@ -75,5 +92,5 @@ RUN chmod +x /usr/local/bin/entrypoint.sh
 # Define-o como o ponto de entrada para o contentor
 ENTRYPOINT ["entrypoint.sh"]
 
-# Define the command to run your application (replace "your_command" with your actual command)
-CMD /opt/alfresco-community/tomcat/scripts/ctl.sh start && tail -f /dev/null
+# Executa Tomcat em foreground como PID 1 (logs em stdout/stderr + shutdown gracioso via SIGTERM)
+CMD ["/bin/sh", "-c", "exec /opt/alfresco-community/tomcat/scripts/ctl.sh daemon"]

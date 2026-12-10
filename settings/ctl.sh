@@ -31,8 +31,10 @@ start_tomcat() {
 }
 
 daemon_tomcat() {
+    rm -f $CATALINA_PID
     export JAVA_OPTS="-Xms128m -Xmx5024m -XX:+DisableExplicitGC -Djava.awt.headless=true -Dalfresco.home=/opt/alfresco-community -Dcom.sun.management.jmxremote -Dsun.security.ssl.allowUnsafeRenegotiation=true -XX:ReservedCodeCacheSize=128m"
-    $TOMCAT_BINDIR/catalina.sh run
+    cd $CATALINA_HOME/..
+    exec $TOMCAT_BINDIR/catalina.sh run
 }
 
 stop_tomcat() {
